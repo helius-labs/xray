@@ -57,10 +57,16 @@
         tokenType: "fungible",
     });
 
+    const getBalances = client.balances.createQuery([account, isMainnetValue]);
     const getSolPrice = client.price.createQuery(SOL);
 
     $: getTokensRequestItems = ($getTokensRequest?.data?.items ?? []) as [];
-    $: lamports = $getTokensRequest?.data?.nativeBalance?.lamports ?? 0;
+    // searchAssets can come back without nativeBalance; the balances endpoint
+    // is what the account header uses, so fall back to it.
+    $: lamports =
+        $getTokensRequest?.data?.nativeBalance?.lamports ??
+        $getBalances?.data?.nativeBalance ??
+        0;
     $: solToken = toUISolAccountToken(lamports, $getSolPrice.data);
     $: partialTokens = getTokensRequestItems.map(toUIAccountToken);
     $: tokens = [solToken, ...partialTokens].toSorted(
